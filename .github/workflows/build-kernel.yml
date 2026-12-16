@@ -48,7 +48,14 @@ jobs:
       - name: Build full image
         run: |
           export CCACHE_DIR=$HOME/.ccache
-          make -j$(nproc)
+          set +e
+          make -j$(nproc) 2>&1 | tee build.log
+          RC=${PIPESTATUS[0]}
+          if [ "$RC" -ne 0 ]; then
+            echo "========== BUILD FAILED, retrying -j1 V=s to expose real error =========="
+            make -j1 V=s 2>&1 | tail -120
+            exit "$RC"
+          fi
 
       - name: Verify patched code in compiled tree
         run: |
