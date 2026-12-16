@@ -39,7 +39,7 @@ jobs:
           cat > .config <<'EOF'
           CONFIG_TARGET_ipq806x=y
           CONFIG_TARGET_ipq806x_generic=y
-          CONFIG_TARGET_DEVICE_ipq806x_generic_DEVICE_xiaomi_mi-router-hd=y
+          CONFIG_TARGET_ipq806x_generic_DEVICE_xiaomi_mi-router-hd=y
           EOF
           make defconfig
           # defconfig 默认选了几个包但没选全它们的依赖，package/install 会失败；
@@ -50,8 +50,8 @@ jobs:
           echo "=== config sanity: target (must be ipq806x/generic + xiaomi R3D) ==="
           grep -E '^CONFIG_TARGET_(ipq806x|DEVICE)' .config | head -10
           grep -q '^CONFIG_TARGET_ipq806x=y' .config || { echo 'target ipq806x NOT selected'; exit 1; }
-          grep -Eq '^CONFIG_TARGET_DEVICE_ipq806x_generic_DEVICE_xiaomi_(mi-router-hd|r3d)=y' .config \
-            || { echo 'xiaomi R3D device NOT selected'; grep '^CONFIG_TARGET_DEVICE' .config | head -20; exit 1; }
+          grep -Eq '^CONFIG_TARGET_ipq806x_generic_DEVICE_xiaomi_(mi-router-hd|r3d)=y' .config \
+            || { echo 'xiaomi R3D device NOT selected'; grep '^CONFIG_TARGET_ipq806x_generic_DEVICE' .config | head -20; exit 1; }
           grep -E 'LINUX_VERSION|KERNEL_PATCHVER' include/kernel-6.6 target/linux/ipq806x/Makefile | head
           echo "=== config sanity: problem packages (should be 'is not set') ==="
           grep -E 'PACKAGE_(autocore|default-settings)' .config | head
