@@ -1,5 +1,5 @@
-# 内嵌 qca8k 补丁的 ImmortalWrt 编译 workflow
-# 由 make_embedded_workflow.py 生成，补丁已 base64 内嵌，无需额外文件。
+# 内嵌真实上游 qca8k MDIO 修复 backport 的 ImmortalWrt 编译 workflow
+# 由 patches/make_mdio_workflow.py 生成
 name: Build qca8k-patched ImmortalWrt (ipq806x/generic)
 
 on:
@@ -22,28 +22,25 @@ jobs:
           sudo apt-get install -y build-essential clang flex bison g++ gawk \
             gcc-multilib g++-multilib gettext git libncurses5-dev libssl-dev \
             python3 python3-setuptools rsync swig unzip zlib1g-dev file wget \
-            libelf-dev ccache
+            libelf-dev ccache patch binutils
 
-      - name: Apply qca8k memory-safety backport (embedded)
+      - name: Install REAL upstream backport patch (embedded)
         run: |
-          echo 'RnJvbTogcWNhOGsgYmFja3BvcnQgPGJhY2twb3J0QGxvY2FsPgpTdWJqZWN0OiBbUEFUQ0hdIG5ldDogZHNhOiBxY2E4azogYmFja3BvcnQgMjAyNiBtZW1vcnktc2FmZXR5IGZpeGVzIHRvIDYuNi4xNTkKCkJhY2twb3J0IG9mIHVwc3RyZWFtIG5ldC1uZXh0IGNvbW1pdHMgKFN0YW5pc2xhdyBQYWwsIGFwcGxpZWQgYnkgUGFvbG8gQWJlbmkpOgogIDEpIHFjYThrX2J1bGtfcmVhZDogZml4IHZvaWQtcG9pbnRlciBhcml0aG1ldGljICh2YWxfYnVmICsgaSkKICAyKSBsZXQgcmVnbWFwIHNlcmlhbGl6ZSByZWdpc3RlciBhY2Nlc3MgKGRyb3AgZGlzYWJsZV9sb2NraW5nKQogIDMpIGJvdW5kIHRoZSBkYXRhIG9mIGEgbWFuYWdlbWVudCBhY2sgZnJhbWUgKCsgVUFGIGZpeCBmcm9tIHY0KQogIDQpIGRyb3AgTUlCIGF1dG9jYXN0IGZyYW1lcyBvbmNlIHRoZSByZXF1ZXN0IGlzIG92ZXIgKFVBRikKICA1KSBjaGVjayB0aGUgbGVuZ3RoIG9mIE1JQiBhdXRvY2FzdCBmcmFtZXMgKE9PQiByZWFkKQoKQWRhcHRlZCB0byB2Ni42LjE1OSBjb250ZXh0LiBWZXJpZmllZCBhbGwgNSBkZWZlY3Qgc2l0ZXMgcHJlc2VudCBpbiB0YXJnZXQuCgotLS0KZGlmZiAtLWdpdCBhL2RyaXZlcnMvbmV0L2RzYS9xY2EvcWNhOGstOHh4eC5jIGIvZHJpdmVycy9uZXQvZHNhL3FjYS9xY2E4ay04eHh4LmMKLS0tIGEvZHJpdmVycy9uZXQvZHNhL3FjYS9xY2E4ay04eHh4LmMKKysrIGIvZHJpdmVycy9uZXQvZHNhL3FjYS9xY2E4ay04eHh4LmMKQEAgLTE2NSw2ICsxNjUsNyBAQAogCXN0cnVjdCBxY2E4a19tZ210X2V0aF9kYXRhICptZ210X2V0aF9kYXRhOwogCXN0cnVjdCBxY2E4a19wcml2ICpwcml2ID0gZHMtPnByaXY7CiAJc3RydWN0IHFjYV9tZ210X2V0aGhkciAqbWdtdF9ldGhoZHI7CisJaW50IGRhdGFfbGVuID0gMDsKIAl1MzIgY29tbWFuZDsKIAl1OCBsZW4sIGNtZDsKIAlpbnQgaTsKQEAgLTE4NSw2ICsxODYsMjAgQEAKIAkvKiBXZSBjYW4gaWdub3JlIG9kZCB2YWx1ZSwgd2UgYWx3YXlzIHJvdW5kIHVwIHRoZW0gaW4gdGhlIGFsbG9jIGZ1bmN0aW9uLiAqLwogCWxlbiAqPSBzaXplb2YodTE2KTsKIAorCWlmIChjbWQgPT0gTURJT19SRUFEICYmIGxlbiA+IFFDQV9IRFJfTUdNVF9EQVRBMV9MRU4pCisJCWRhdGFfbGVuID0gbWluX3QoaW50LCBRQ0FfSERSX01HTVRfREFUQTJfTEVOLAorCQkJCSBsZW4gLSBRQ0FfSERSX01HTVRfREFUQTFfTEVOKTsKKworCS8qIFRoZSB0YWdnZXIgbWFkZSBvbmx5IHRoZSB0YWcgbGluZWFyLiBMZWF2ZSBhIGZyYW1lIHRoYXQgaXMgdG9vCisJICogc2hvcnQgZm9yIHRoZSBkYXRhIGl0IGFubm91bmNlcyB1bmFja25vd2xlZGdlZDogdGhlIHJlYWQgZmFpbHMKKwkgKiBhbmQgdGhlIGNhbGxlciBmYWxscyBiYWNrIHRvIE1ESU8uCisJICovCisJaWYgKGRhdGFfbGVuICYmICFwc2tiX21heV9wdWxsKHNrYiwgZGF0YV9sZW4pKQorCQlnb3RvIGNvbXBsZXRlOworCisJLyogcHNrYl9tYXlfcHVsbCgpIGNhbiBtb3ZlIHRoZSBoZWFkOyByZWxvYWQgdGhlIGhlYWRlciAodjQgZml4KS4gKi8KKwltZ210X2V0aGhkciA9IChzdHJ1Y3QgcWNhX21nbXRfZXRoaGRyICopc2tiX21hY19oZWFkZXIoc2tiKTsKKwogCS8qIE1ha2Ugc3VyZSB0aGUgc2VxIG1hdGNoIHRoZSByZXF1ZXN0ZWQgcGFja2V0ICovCiAJaWYgKGdldF91bmFsaWduZWRfbGUzMigmbWdtdF9ldGhoZHItPnNlcSkgPT0gbWdtdF9ldGhfZGF0YS0+c2VxKQogCQltZ210X2V0aF9kYXRhLT5hY2sgPSB0cnVlOwpAQCAtMTk0LDEzICsyMDksMTEgQEAKIAogCQkqdmFsID0gZ2V0X3VuYWxpZ25lZF9sZTMyKCZtZ210X2V0aGhkci0+bWRpb19kYXRhKTsKIAotCQkvKiBHZXQgdGhlIHJlc3Qgb2YgdGhlIDEyIGJ5dGUgb2YgZGF0YS4KLQkJICogVGhlIHJlYWQvd3JpdGUgZnVuY3Rpb24gd2lsbCBleHRyYWN0IHRoZSByZXF1ZXN0ZWQgZGF0YS4KKwkJLyogR2V0IHRoZSByZXN0IG9mIHRoZSBkYXRhLgorCQkgKiBUaGUgcmVhZCBmdW5jdGlvbiBleHRyYWN0cyB3aGF0IGl0IGFza2VkIGZvci4KIAkJICovCi0JCWlmIChsZW4gPiBRQ0FfSERSX01HTVRfREFUQTFfTEVOKSB7CisJCWlmIChkYXRhX2xlbikgewogCQkJX19sZTMyICpkYXRhMiA9IChfX2xlMzIgKilza2ItPmRhdGE7Ci0JCQlpbnQgZGF0YV9sZW4gPSBtaW5fdChpbnQsIFFDQV9IRFJfTUdNVF9EQVRBMl9MRU4sCi0JCQkJCSAgICAgbGVuIC0gUUNBX0hEUl9NR01UX0RBVEExX0xFTik7CiAKIAkJCXZhbCsrOwogCkBAIC0yMTIsNiArMjI1LDcgQEAKIAkJfQogCX0KIAorY29tcGxldGU6CiAJY29tcGxldGUoJm1nbXRfZXRoX2RhdGEtPnJ3X2RvbmUpOwogfQogCkBAIC01MTQsNyArNTI4LDcgQEAKIAogCS8qIGxvb3AgY291bnQgdGltZXMgYW5kIGluY3JlbWVudCByZWcgb2YgNCAqLwogCWZvciAoaSA9IDA7IGkgPCBjb3VudDsgaSsrLCByZWcgKz0gc2l6ZW9mKHUzMikpIHsKLQkJcmV0ID0gcWNhOGtfcmVhZF9taWkocHJpdiwgcmVnLCB2YWxfYnVmICsgaSk7CisJCXJldCA9IHFjYThrX3JlYWRfbWlpKHByaXYsIHJlZywgKHUzMiAqKXZhbF9idWYgKyBpKTsKIAkJaWYgKHJldCA8IDApCiAJCQlyZXR1cm4gcmV0OwogCX0KQEAgLTU3NCw3ICs1ODgsNiBAQAogCS53cml0ZSA9IHFjYThrX2J1bGtfd3JpdGUsCiAJLnJlZ191cGRhdGVfYml0cyA9IHFjYThrX3JlZ21hcF91cGRhdGVfYml0cywKIAkucmRfdGFibGUgPSAmcWNhOGtfcmVhZGFibGVfdGFibGUsCi0JLmRpc2FibGVfbG9ja2luZyA9IHRydWUsIC8qIExvY2tpbmcgaXMgaGFuZGxlZCBieSBxY2E4ayByZWFkL3dyaXRlICovCiAJLmNhY2hlX3R5cGUgPSBSRUdDQUNIRV9OT05FLCAvKiBFeHBsaWNpdGx5IGRpc2FibGUgQ0FDSEUgKi8KIAkubWF4X3Jhd19yZWFkID0gMzIsIC8qIG1nbXQgZXRoIGNhbiByZWFkIHVwIHRvIDggcmVnaXN0ZXJzIGF0IHRpbWUgKi8KIAkvKiBBVFUgcmVncyBzdWZmZXIgZnJvbSBhIGJ1ZyB3aGVyZSBzb21lIGRhdGEgYXJlIG5vdCBjb3JyZWN0bHkKQEAgLTE2NDYsNiArMTY1OSw3IEBACiAJc3RydWN0IHFjYThrX3ByaXYgKnByaXYgPSBkcy0+cHJpdjsKIAljb25zdCBzdHJ1Y3QgcWNhOGtfbWliX2Rlc2MgKm1pYjsKIAlzdHJ1Y3QgbWliX2V0aGhkciAqbWliX2V0aGhkcjsKKwl1bnNpZ25lZCBpbnQgbGVuID0gMDsKIAlfX2xlMzIgKmRhdGEyOwogCXU4IHBvcnQ7CiAJaW50IGk7CkBAIC0xNjUzLDEzICsxNjY3LDMxIEBACiAJbWliX2V0aGhkciA9IChzdHJ1Y3QgbWliX2V0aGhkciAqKXNrYl9tYWNfaGVhZGVyKHNrYik7CiAJbWliX2V0aF9kYXRhID0gJnByaXYtPm1pYl9ldGhfZGF0YTsKIAorCXNwaW5fbG9jaygmbWliX2V0aF9kYXRhLT5sb2NrKTsKKworCS8qIEEgbGF0ZSBmcmFtZSBvZiBhIHJlcXVlc3QgdGhhdCBoYXMgYWxyZWFkeSByZXR1cm5lZCAqLworCWlmICghbWliX2V0aF9kYXRhLT5kYXRhKQorCQlnb3RvIHVubG9jazsKKwogCS8qIFRoZSBzd2l0Y2ggYXV0b2Nhc3QgZXZlcnkgcG9ydC4gSWdub3JlIG90aGVyIHBhY2tldCBhbmQKIAkgKiBwYXJzZSBvbmx5IHRoZSByZXF1ZXN0ZWQgb25lLgogCSAqLwogCXBvcnQgPSBGSUVMRF9HRVQoUUNBX0hEUl9SRUNWX1NPVVJDRV9QT1JULCBudG9ocyhtaWJfZXRoaGRyLT5oZHIpKTsKKwlpZiAocG9ydCA+PSBRQ0E4S19OVU1fUE9SVFMpCisJCWdvdG8gdW5sb2NrOwogCWlmIChwb3J0ICE9IG1pYl9ldGhfZGF0YS0+cmVxX3BvcnQpCiAJCWdvdG8gZXhpdDsKIAorCS8qIFBhc3QgdGhlIGZpcnN0IDMsIHRoZSBjb3VudGVycyBmb2xsb3cgdGhlIGhlYWRlci4gTGVhdmUgYSBzaG9ydAorCSAqIGZyYW1lIHVuY291bnRlZCwgc28gdGhhdCB0aGUgcmVxdWVzdCB0aW1lcyBvdXQgYW5kIHRoZSBjYWxsZXIKKwkgKiByZWFkcyB0aGUgcmVnaXN0ZXJzIGluc3RlYWQuCisJICovCisJZm9yIChpID0gMzsgaSA8IHByaXYtPmluZm8tPm1pYl9jb3VudDsgaSsrKQorCQlsZW4gKz0gYXI4MzI3X21pYltpXS5zaXplICogc2l6ZW9mKHUzMik7CisJaWYgKCFwc2tiX21heV9wdWxsKHNrYiwgbGVuKSkKKwkJZ290byB1bmxvY2s7CisKKwltaWJfZXRoaGRyID0gKHN0cnVjdCBtaWJfZXRoaGRyICopc2tiX21hY19oZWFkZXIoc2tiKTsKIAlkYXRhMiA9IChfX2xlMzIgKilza2ItPmRhdGE7CiAKIAlmb3IgKGkgPSAwOyBpIDwgcHJpdi0+aW5mby0+bWliX2NvdW50OyBpKyspIHsKQEAgLTE2ODEsOSArMTcxMywxNyBAQAogCX0KIAogZXhpdDoKLQkvKiBDb21wbGV0ZSBvbiByZWNlaXZpbmcgYWxsIHRoZSBtaWIgcGFja2V0ICovCi0JaWYgKHJlZmNvdW50X2RlY19hbmRfdGVzdCgmbWliX2V0aF9kYXRhLT5wb3J0X3BhcnNlZCkpCisJLyogQ29tcGxldGUgb25jZSBhIGZyYW1lIG9mIGV2ZXJ5IHBvcnQgaGFzIGFycml2ZWQuIEEgc2Vjb25kIGZyYW1lCisJICogb2YgYSBwb3J0LCBsZWZ0IG92ZXIgZnJvbSBhbiBlYXJsaWVyIGF1dG9jYXN0LCBjYW5ub3QgZW5kIHRoZQorCSAqIHJlcXVlc3QgZWFybHkuCisJICovCisJbWliX2V0aF9kYXRhLT5wb3J0c19zZWVuIHw9IEJJVChwb3J0KTsKKwlpZiAobWliX2V0aF9kYXRhLT5wb3J0c19zZWVuID09IEdFTk1BU0soUUNBOEtfTlVNX1BPUlRTIC0gMSwgMCkpIHsKKwkJbWliX2V0aF9kYXRhLT5kYXRhID0gTlVMTDsKIAkJY29tcGxldGUoJm1pYl9ldGhfZGF0YS0+cndfZG9uZSk7CisJfQordW5sb2NrOgorCXNwaW5fdW5sb2NrKCZtaWJfZXRoX2RhdGEtPmxvY2spOwogfQogCiBzdGF0aWMgaW50CkBAIC0xNjk4LDEzICsxNzM4LDI1IEBACiAKIAltdXRleF9sb2NrKCZtaWJfZXRoX2RhdGEtPm11dGV4KTsKIAorCW11dGV4X2xvY2soJnByaXYtPnJlZ19tdXRleCk7CisKKwkvKiBBIHJlcXVlc3QgdGhhdCB0aW1lZCBvdXQgbWF5IGhhdmUgbGVmdCB0aGUgc3dpdGNoIHN0aWxsIHNlbmRpbmcKKwkgKiBpdHMgYXV0b2Nhc3QuIExldCBpdCBmaW5pc2ggYmVmb3JlIGFza2luZyBmb3IgYW5vdGhlciBvbmUsIHNvCisJICogdGhhdCBhcyBmZXcgb2YgaXRzIGZyYW1lcyBhcyBwb3NzaWJsZSBhcmUgdGFrZW4gZm9yIG91cnMuCisJICovCisJcmV0ID0gcWNhOGtfYnVzeV93YWl0KHByaXYsIFFDQThLX1JFR19NSUIsIFFDQThLX01JQl9CVVNZKTsKKwlpZiAocmV0KSB7CisJCW11dGV4X3VubG9jaygmcHJpdi0+cmVnX211dGV4KTsKKwkJZ290byBvdXQ7CisJfQorCiAJcmVpbml0X2NvbXBsZXRpb24oJm1pYl9ldGhfZGF0YS0+cndfZG9uZSk7CiAKKwlzcGluX2xvY2tfYmgoJm1pYl9ldGhfZGF0YS0+bG9jayk7CiAJbWliX2V0aF9kYXRhLT5yZXFfcG9ydCA9IGRwLT5pbmRleDsKIAltaWJfZXRoX2RhdGEtPmRhdGEgPSBkYXRhOwotCXJlZmNvdW50X3NldCgmbWliX2V0aF9kYXRhLT5wb3J0X3BhcnNlZCwgUUNBOEtfTlVNX1BPUlRTKTsKLQotCW11dGV4X2xvY2soJnByaXYtPnJlZ19tdXRleCk7CisJbWliX2V0aF9kYXRhLT5wb3J0c19zZWVuID0gMDsKKwlzcGluX3VubG9ja19iaCgmbWliX2V0aF9kYXRhLT5sb2NrKTsKIAogCS8qIFNlbmQgbWliIGF1dG9jYXN0IHJlcXVlc3QgKi8KIAlyZXQgPSByZWdtYXBfdXBkYXRlX2JpdHMocHJpdi0+cmVnbWFwLCBRQ0E4S19SRUdfTUlCLApAQCAtMTcyMCw2ICsxNzcyLDE0IEBACiAJcmV0ID0gd2FpdF9mb3JfY29tcGxldGlvbl90aW1lb3V0KCZtaWJfZXRoX2RhdGEtPnJ3X2RvbmUsIFFDQThLX0VUSEVSTkVUX1RJTUVPVVQpOwogCiBleGl0OgorCS8qIE9uIGEgdGltZW91dCB0aGUgZnJhbWVzIGNhbiBzdGlsbCBhcnJpdmUgYWZ0ZXIgdGhlIGNhbGxlciBoYXMKKwkgKiBmcmVlZCBkYXRhOiByZXRpcmUgdGhlIHJlcXVlc3Qgc28gdGhhdCB0aGUgaGFuZGxlciBkcm9wcyB0aGVtLgorCSAqLworCXNwaW5fbG9ja19iaCgmbWliX2V0aF9kYXRhLT5sb2NrKTsKKwltaWJfZXRoX2RhdGEtPmRhdGEgPSBOVUxMOworCXNwaW5fdW5sb2NrX2JoKCZtaWJfZXRoX2RhdGEtPmxvY2spOworCitvdXQ6CiAJbXV0ZXhfdW5sb2NrKCZtaWJfZXRoX2RhdGEtPm11dGV4KTsKIAogCXJldHVybiByZXQ7CkBAIC0yMDk0LDYgKzIxNTQsNyBAQAogCWluaXRfY29tcGxldGlvbigmcHJpdi0+bWdtdF9ldGhfZGF0YS5yd19kb25lKTsKIAogCW11dGV4X2luaXQoJnByaXYtPm1pYl9ldGhfZGF0YS5tdXRleCk7CisJc3Bpbl9sb2NrX2luaXQoJnByaXYtPm1pYl9ldGhfZGF0YS5sb2NrKTsKIAlpbml0X2NvbXBsZXRpb24oJnByaXYtPm1pYl9ldGhfZGF0YS5yd19kb25lKTsKIAogCXByaXYtPmRzLT5kZXYgPSAmbWRpb2Rldi0+ZGV2OwpkaWZmIC0tZ2l0IGEvZHJpdmVycy9uZXQvZHNhL3FjYS9xY2E4ay1jb21tb24uYyBiL2RyaXZlcnMvbmV0L2RzYS9xY2EvcWNhOGstY29tbW9uLmMKLS0tIGEvZHJpdmVycy9uZXQvZHNhL3FjYS9xY2E4ay1jb21tb24uYworKysgYi9kcml2ZXJzL25ldC9kc2EvcWNhL3FjYThrLWNvbW1vbi5jCkBAIC0xMDEsNyArMTAxLDcgQEAKIAkubl95ZXNfcmFuZ2VzID0gQVJSQVlfU0laRShxY2E4a19yZWFkYWJsZV9yYW5nZXMpLAogfTsKIAotc3RhdGljIGludCBxY2E4a19idXN5X3dhaXQoc3RydWN0IHFjYThrX3ByaXYgKnByaXYsIHUzMiByZWcsIHUzMiBtYXNrKQoraW50IHFjYThrX2J1c3lfd2FpdChzdHJ1Y3QgcWNhOGtfcHJpdiAqcHJpdiwgdTMyIHJlZywgdTMyIG1hc2spCiB7CiAJdTMyIHZhbDsKIApkaWZmIC0tZ2l0IGEvZHJpdmVycy9uZXQvZHNhL3FjYS9xY2E4ay5oIGIvZHJpdmVycy9uZXQvZHNhL3FjYS9xY2E4ay5oCi0tLSBhL2RyaXZlcnMvbmV0L2RzYS9xY2EvcWNhOGsuaAorKysgYi9kcml2ZXJzL25ldC9kc2EvcWNhL3FjYThrLmgKQEAgLTM5NiwxNSArMzk2LDE3IEBACiAJc3RydWN0IG11dGV4IG11dGV4OyAvKiBFbmZvcmNlIG9uZSBtZGlvIHJlYWQvd3JpdGUgYXQgdGltZSAqLwogCWJvb2wgYWNrOwogCXUzMiBzZXE7Ci0JdTMyIGRhdGFbNF07CisJLyogVGhlIGRhdGEgYSBtYW5hZ2VtZW50IGZyYW1lIGNhbiBjYXJyeSAqLworCXUzMiBkYXRhWyhRQ0FfSERSX01HTVRfREFUQTFfTEVOICsgUUNBX0hEUl9NR01UX0RBVEEyX0xFTikgLyBzaXplb2YodTMyKV07CiB9OwogCiBzdHJ1Y3QgcWNhOGtfbWliX2V0aF9kYXRhIHsKIAlzdHJ1Y3QgY29tcGxldGlvbiByd19kb25lOwogCXN0cnVjdCBtdXRleCBtdXRleDsgLyogUHJvY2VzcyBvbmUgY29tbWFuZCBhdCB0aW1lICovCi0JcmVmY291bnRfdCBwb3J0X3BhcnNlZDsgLyogQ291bnRlciB0byB0cmFjayBwYXJzZWQgcG9ydCAqLworCXNwaW5sb2NrX3QgbG9jazsgLyogUHJvdGVjdHMgdGhlIHJlcXVlc3QgYWdhaW5zdCB0aGUgcnggaGFuZGxlciAqLworCXVuc2lnbmVkIGxvbmcgcG9ydHNfc2VlbjsgLyogUG9ydHMgd2hvc2UgZnJhbWUgYXJyaXZlZCwgdW5kZXIgbG9jayAqLwogCXU4IHJlcV9wb3J0OwotCXU2NCAqZGF0YTsgLyogcG9pbnRlciB0byBldGh0b29sIGRhdGEgKi8KKwl1NjQgKmRhdGE7IC8qIHBvaW50ZXIgdG8gZXRodG9vbCBkYXRhLCBOVUxMIHdpdGggbm8gcmVxdWVzdCBwZW5kaW5nICovCiB9OwogCiBzdHJ1Y3QgcWNhOGtfcG9ydHNfY29uZmlnIHsKQEAgLTQ5OSw2ICs1MDEsNyBAQAogLyogQ29tbW9uIHNldHVwIGZ1bmN0aW9uICovCiBleHRlcm4gY29uc3Qgc3RydWN0IHFjYThrX21pYl9kZXNjIGFyODMyN19taWJbXTsKIGV4dGVybiBjb25zdCBzdHJ1Y3QgcmVnbWFwX2FjY2Vzc190YWJsZSBxY2E4a19yZWFkYWJsZV90YWJsZTsKK2ludCBxY2E4a19idXN5X3dhaXQoc3RydWN0IHFjYThrX3ByaXYgKnByaXYsIHUzMiByZWcsIHUzMiBtYXNrKTsKIGludCBxY2E4a19taWJfaW5pdChzdHJ1Y3QgcWNhOGtfcHJpdiAqcHJpdik7CiB2b2lkIHFjYThrX3BvcnRfc2V0X3N0YXR1cyhzdHJ1Y3QgcWNhOGtfcHJpdiAqcHJpdiwgaW50IHBvcnQsIGludCBlbmFibGUpOwogaW50IHFjYThrX3JlYWRfc3dpdGNoX2lkKHN0cnVjdCBxY2E4a19wcml2ICpwcml2KTsK' | base64 -d > \
-            target/linux/generic/hack-6.6/920-qca8k-memsafety-6.6.159.patch
+          mkdir -p mdio_patch
+          echo 'ZGlmZiAtLWdpdCBhL2RyaXZlcnMvbmV0L2RzYS9xY2EvcWNhOGstOHh4eC5jIGIvZHJpdmVycy9uZXQvZHNhL3FjYS9xY2E4ay04eHh4LmMKaW5kZXggODcyYWU0YS4uYTM0MjkxYSAxMDA2NDQKLS0tIGEvZHJpdmVycy9uZXQvZHNhL3FjYS9xY2E4ay04eHh4LmMKKysrIGIvZHJpdmVycy9uZXQvZHNhL3FjYS9xY2E4ay04eHh4LmMKQEAgLTEyOSwxMyArMTI5LDE2IEBAIGVycjoKIAlyZXR1cm4gcmV0OwogfQogCi1zdGF0aWMgdm9pZAorc3RhdGljIGludAogcWNhOGtfbWlpX3dyaXRlMzIoc3RydWN0IG1paV9idXMgKmJ1cywgaW50IHBoeV9pZCwgdTMyIHJlZ251bSwgdTMyIHZhbCkKIHsKLQlpZiAocWNhOGtfbWlpX3dyaXRlX2xvKGJ1cywgcGh5X2lkLCByZWdudW0sIHZhbCkgPCAwKQotCQlyZXR1cm47CisJaW50IHJldDsKIAotCXFjYThrX21paV93cml0ZV9oaShidXMsIHBoeV9pZCwgcmVnbnVtICsgMSwgdmFsKTsKKwlyZXQgPSBxY2E4a19taWlfd3JpdGVfbG8oYnVzLCBwaHlfaWQsIHJlZ251bSwgdmFsKTsKKwlpZiAocmV0IDwgMCkKKwkJcmV0dXJuIHJldDsKKworCXJldHVybiBxY2E4a19taWlfd3JpdGVfaGkoYnVzLCBwaHlfaWQsIHJlZ251bSArIDEsIHZhbCk7CiB9CiAKIHN0YXRpYyBpbnQKQEAgLTE1MCw2ICsxNTMsOCBAQCBxY2E4a19zZXRfcGFnZShzdHJ1Y3QgcWNhOGtfcHJpdiAqcHJpdiwgdTE2IHBhZ2UpCiAKIAlyZXQgPSBidXMtPndyaXRlKGJ1cywgMHgxOCwgMCwgcGFnZSk7CiAJaWYgKHJldCA8IDApIHsKKwkJLyogVGhlIHN3aXRjaCBtYXkgb3IgbWF5IG5vdCBoYXZlIHN3aXRjaGVkIHBhZ2VzLiAqLworCQkqY2FjaGVkX3BhZ2UgPSAweGZmZmY7CiAJCWRldl9lcnJfcmF0ZWxpbWl0ZWQoJmJ1cy0+ZGV2LAogCQkJCSAgICAiZmFpbGVkIHRvIHNldCBxY2E4ayBwYWdlXG4iKTsKIAkJcmV0dXJuIHJldDsKQEAgLTQ2Miw3ICs0NjcsNyBAQCBxY2E4a193cml0ZV9taWkoc3RydWN0IHFjYThrX3ByaXYgKnByaXYsIHVpbnQzMl90IHJlZywgdWludDMyX3QgdmFsKQogCWlmIChyZXQgPCAwKQogCQlnb3RvIGV4aXQ7CiAKLQlxY2E4a19taWlfd3JpdGUzMihidXMsIDB4MTAgfCByMiwgcjEsIHZhbCk7CisJcmV0ID0gcWNhOGtfbWlpX3dyaXRlMzIoYnVzLCAweDEwIHwgcjIsIHIxLCB2YWwpOwogCiBleGl0OgogCW11dGV4X3VubG9jaygmYnVzLT5tZGlvX2xvY2spOwpAQCAtNDkyLDcgKzQ5Nyw3IEBAIHFjYThrX3JlZ21hcF91cGRhdGVfYml0c19taWkoc3RydWN0IHFjYThrX3ByaXYgKnByaXYsIHVpbnQzMl90IHJlZywKIAogCXZhbCAmPSB+bWFzazsKIAl2YWwgfD0gd3JpdGVfdmFsOwotCXFjYThrX21paV93cml0ZTMyKGJ1cywgMHgxMCB8IHIyLCByMSwgdmFsKTsKKwlyZXQgPSBxY2E4a19taWlfd3JpdGUzMihidXMsIDB4MTAgfCByMiwgcjEsIHZhbCk7CiAKIGV4aXQ6CiAJbXV0ZXhfdW5sb2NrKCZidXMtPm1kaW9fbG9jayk7CkBAIC03MjMsMTIgKzcyOCwxNSBAQCBxY2E4a19waHlfZXRoX2NvbW1hbmQoc3RydWN0IHFjYThrX3ByaXYgKnByaXYsIGJvb2wgcmVhZCwgaW50IHBoeSwKIAl9CiAKIAlyZXQgPSByZWFkX3BvbGxfdGltZW91dChxY2E4a19waHlfZXRoX2J1c3lfd2FpdCwgcmV0MSwKLQkJCQkhKHZhbCAmIFFDQThLX01ESU9fTUFTVEVSX0JVU1kpLCAwLAorCQkJCXJldDEgPCAwIHx8ICEodmFsICYgUUNBOEtfTURJT19NQVNURVJfQlVTWSksIDAsCiAJCQkJUUNBOEtfQlVTWV9XQUlUX1RJTUVPVVQgKiBVU0VDX1BFUl9NU0VDLCBmYWxzZSwKIAkJCQltZ210X2V0aF9kYXRhLCByZWFkX3NrYiwgJnZhbCk7CiAKLQlpZiAocmV0IDwgMCAmJiByZXQxIDwgMCkgeworCWlmIChyZXQxIDwgMCkKIAkJcmV0ID0gcmV0MTsKKworCWlmIChyZXQgPCAwKSB7CisJCWtmcmVlX3NrYihyZWFkX3NrYik7CiAJCWdvdG8gZXhpdDsKIAl9CiAKQEAgLTc5NCwxOSArODAyLDIwIEBAIHN0YXRpYyBpbnQKIHFjYThrX21kaW9fYnVzeV93YWl0KHN0cnVjdCBtaWlfYnVzICpidXMsIHUzMiByZWcsIHUzMiBtYXNrKQogewogCXUxNiByMSwgcjIsIHBhZ2U7Ci0JdTMyIHZhbDsKIAlpbnQgcmV0LCByZXQxOworCXUzMiB2YWw7CiAKIAlxY2E4a19zcGxpdF9hZGRyKHJlZywgJnIxLCAmcjIsICZwYWdlKTsKIAotCXJldCA9IHJlYWRfcG9sbF90aW1lb3V0KHFjYThrX21paV9yZWFkX2hpLCByZXQxLCAhKHZhbCAmIG1hc2spLCAwLAorCXByX2luZm9fb25jZSgicWNhOGs6IG1kaW8gZXJyb3ItcHJvcGFnYXRpb24gYmFja3BvcnQgKGZlMDgxMWRkL2QxMTMwNmFjLzJmYzIzZjgzKSBhcHBsaWVkXG4iKTsKKworCXJldCA9IHJlYWRfcG9sbF90aW1lb3V0KHFjYThrX21paV9yZWFkX2hpLCByZXQxLAorCQkJCXJldDEgPCAwIHx8ICEodmFsICYgbWFzayksIDAsCiAJCQkJUUNBOEtfQlVTWV9XQUlUX1RJTUVPVVQgKiBVU0VDX1BFUl9NU0VDLCBmYWxzZSwKIAkJCQlidXMsIDB4MTAgfCByMiwgcjEgKyAxLCAmdmFsKTsKIAotCS8qIENoZWNrIGlmIHFjYThrX3JlYWQgaGFzIGZhaWxlZCBmb3IgYSBkaWZmZXJlbnQgcmVhc29uCi0JICogYmVmb3JlIHJldHVybnRpbmcgLUVUSU1FRE9VVAotCSAqLwotCWlmIChyZXQgPCAwICYmIHJldDEgPCAwKQorCS8qIFByZXNlcnZlIGFuIE1ESU8gcmVhZCBlcnJvciBpbnN0ZWFkIG9mIHRyZWF0aW5nIGl0IGFzIHJlYWR5LiAqLworCWlmIChyZXQxIDwgMCkKIAkJcmV0dXJuIHJldDE7CiAKIAlyZXR1cm4gcmV0OwpAQCAtODE3LDggKzgyNiw4IEBAIHFjYThrX21kaW9fd3JpdGUoc3RydWN0IHFjYThrX3ByaXYgKnByaXYsIGludCBwaHksIGludCByZWdudW0sIHUxNiBkYXRhKQogewogCXN0cnVjdCBtaWlfYnVzICpidXMgPSBwcml2LT5idXM7CiAJdTE2IHIxLCByMiwgcGFnZTsKKwlpbnQgcmV0LCByZXQxOwogCXUzMiB2YWw7Ci0JaW50IHJldDsKIAogCWlmIChyZWdudW0gPj0gUUNBOEtfTURJT19NQVNURVJfTUFYX1JFRykKIAkJcmV0dXJuIC1FSU5WQUw7CkBAIC04MzQsMTcgKzg0MywyMiBAQCBxY2E4a19tZGlvX3dyaXRlKHN0cnVjdCBxY2E4a19wcml2ICpwcml2LCBpbnQgcGh5LCBpbnQgcmVnbnVtLCB1MTYgZGF0YSkKIAogCXJldCA9IHFjYThrX3NldF9wYWdlKHByaXYsIHBhZ2UpOwogCWlmIChyZXQpCi0JCWdvdG8gZXhpdDsKKwkJZ290byB1bmxvY2s7CiAKLQlxY2E4a19taWlfd3JpdGUzMihidXMsIDB4MTAgfCByMiwgcjEsIHZhbCk7CisJcmV0ID0gcWNhOGtfbWlpX3dyaXRlMzIoYnVzLCAweDEwIHwgcjIsIHIxLCB2YWwpOworCWlmIChyZXQgPCAwKQorCQlnb3RvIGV4aXQ7CiAKIAlyZXQgPSBxY2E4a19tZGlvX2J1c3lfd2FpdChidXMsIFFDQThLX01ESU9fTUFTVEVSX0NUUkwsCiAJCQkJICAgUUNBOEtfTURJT19NQVNURVJfQlVTWSk7CiAKIGV4aXQ6CiAJLyogZXZlbiBpZiB0aGUgYnVzeV93YWl0IHRpbWVvdXRzIHRyeSB0byBjbGVhciB0aGUgTUFTVEVSX0VOICovCi0JcWNhOGtfbWlpX3dyaXRlX2hpKGJ1cywgMHgxMCB8IHIyLCByMSArIDEsIDApOworCXJldDEgPSBxY2E4a19taWlfd3JpdGVfaGkoYnVzLCAweDEwIHwgcjIsIHIxICsgMSwgMCk7CisJaWYgKCFyZXQpCisJCXJldCA9IHJldDE7CiAKK3VubG9jazoKIAltdXRleF91bmxvY2soJmJ1cy0+bWRpb19sb2NrKTsKIAogCXJldHVybiByZXQ7CkBAIC04NTUsOCArODY5LDggQEAgcWNhOGtfbWRpb19yZWFkKHN0cnVjdCBxY2E4a19wcml2ICpwcml2LCBpbnQgcGh5LCBpbnQgcmVnbnVtKQogewogCXN0cnVjdCBtaWlfYnVzICpidXMgPSBwcml2LT5idXM7CiAJdTE2IHIxLCByMiwgcGFnZTsKKwlpbnQgcmV0LCByZXQxOwogCXUzMiB2YWw7Ci0JaW50IHJldDsKIAogCWlmIChyZWdudW0gPj0gUUNBOEtfTURJT19NQVNURVJfTUFYX1JFRykKIAkJcmV0dXJuIC1FSU5WQUw7CkBAIC04NzEsOSArODg1LDExIEBAIHFjYThrX21kaW9fcmVhZChzdHJ1Y3QgcWNhOGtfcHJpdiAqcHJpdiwgaW50IHBoeSwgaW50IHJlZ251bSkKIAogCXJldCA9IHFjYThrX3NldF9wYWdlKHByaXYsIHBhZ2UpOwogCWlmIChyZXQpCi0JCWdvdG8gZXhpdDsKKwkJZ290byB1bmxvY2s7CiAKLQlxY2E4a19taWlfd3JpdGVfaGkoYnVzLCAweDEwIHwgcjIsIHIxICsgMSwgdmFsKTsKKwlyZXQgPSBxY2E4a19taWlfd3JpdGVfaGkoYnVzLCAweDEwIHwgcjIsIHIxICsgMSwgdmFsKTsKKwlpZiAocmV0IDwgMCkKKwkJZ290byBleGl0OwogCiAJcmV0ID0gcWNhOGtfbWRpb19idXN5X3dhaXQoYnVzLCBRQ0E4S19NRElPX01BU1RFUl9DVFJMLAogCQkJCSAgIFFDQThLX01ESU9fTUFTVEVSX0JVU1kpOwpAQCAtODg0LDggKzkwMCwxMSBAQCBxY2E4a19tZGlvX3JlYWQoc3RydWN0IHFjYThrX3ByaXYgKnByaXYsIGludCBwaHksIGludCByZWdudW0pCiAKIGV4aXQ6CiAJLyogZXZlbiBpZiB0aGUgYnVzeV93YWl0IHRpbWVvdXRzIHRyeSB0byBjbGVhciB0aGUgTUFTVEVSX0VOICovCi0JcWNhOGtfbWlpX3dyaXRlX2hpKGJ1cywgMHgxMCB8IHIyLCByMSArIDEsIDApOworCXJldDEgPSBxY2E4a19taWlfd3JpdGVfaGkoYnVzLCAweDEwIHwgcjIsIHIxICsgMSwgMCk7CisJaWYgKCFyZXQpCisJCXJldCA9IHJldDE7CiAKK3VubG9jazoKIAltdXRleF91bmxvY2soJmJ1cy0+bWRpb19sb2NrKTsKIAogCWlmIChyZXQgPj0gMCkKQEAgLTkxOSwxMiArOTM4LDcgQEAgcWNhOGtfaW50ZXJuYWxfbWRpb19yZWFkKHN0cnVjdCBtaWlfYnVzICpzbGF2ZV9idXMsIGludCBwaHksIGludCByZWdudW0pCiAJaWYgKHJldCA+PSAwKQogCQlyZXR1cm4gcmV0OwogCi0JcmV0ID0gcWNhOGtfbWRpb19yZWFkKHByaXYsIHBoeSwgcmVnbnVtKTsKLQotCWlmIChyZXQgPCAwKQotCQlyZXR1cm4gMHhmZmZmOwotCi0JcmV0dXJuIHJldDsKKwlyZXR1cm4gcWNhOGtfbWRpb19yZWFkKHByaXYsIHBoeSwgcmVnbnVtKTsKIH0KIAogc3RhdGljIGludAo=' | base64 -d > mdio_patch/921-qca8k-mdio-error-propagation-6.6.159.patch
           echo "=== patch installed ==="
-          wc -l target/linux/generic/hack-6.6/920-qca8k-memsafety-6.6.159.patch
-          head -12 target/linux/generic/hack-6.6/920-qca8k-memsafety-6.6.159.patch
+          wc -c mdio_patch/921-qca8k-mdio-error-propagation-6.6.159.patch
+          sha256sum mdio_patch/921-qca8k-mdio-error-propagation-6.6.159.patch
+          head -8 mdio_patch/921-qca8k-mdio-error-propagation-6.6.159.patch
 
       - name: Generate .config
         run: |
-          # 必须显式指定目标；空 .config 的 make defconfig 默认会选 x86/64，
-          # 结果编译出来没有 ipq806x 内核和固件镜像。
           cat > .config <<'EOF'
           CONFIG_TARGET_ipq806x=y
           CONFIG_TARGET_ipq806x_generic=y
           CONFIG_TARGET_ipq806x_generic_DEVICE_xiaomi_mi-router-hd=y
           EOF
           make defconfig
-          # defconfig 默认选了几个包但没选全它们的依赖，package/install 会失败；
-          # 这几个是默认设置/主题类包，与内核和路由器功能无关，显式关闭。
           for p in autocore default-settings default-settings-chn; do
             sed -i "s/^CONFIG_PACKAGE_${p}=[ym]/\# CONFIG_PACKAGE_${p} is not set/" .config
           done
@@ -51,7 +48,7 @@ jobs:
           grep -E '^CONFIG_TARGET_(ipq806x|DEVICE)' .config | head -10
           grep -q '^CONFIG_TARGET_ipq806x=y' .config || { echo 'target ipq806x NOT selected'; exit 1; }
           grep -Eq '^CONFIG_TARGET_ipq806x_generic_DEVICE_xiaomi_(mi-router-hd|r3d)=y' .config \
-            || { echo 'xiaomi R3D device NOT selected'; grep '^CONFIG_TARGET_ipq806x_generic_DEVICE' .config | head -20; exit 1; }
+            || { echo 'xiaomi R3D device NOT selected'; exit 1; }
           grep -E 'LINUX_VERSION|KERNEL_PATCHVER' include/kernel-6.6 target/linux/ipq806x/Makefile | head
           echo "=== config sanity: problem packages (should be 'is not set') ==="
           grep -E 'PACKAGE_(autocore|default-settings)' .config | head
@@ -62,8 +59,38 @@ jobs:
           path: |
             ~/.ccache
             downloads
-          key: imm-qca8k-v2-${{ runner.os }}
+          key: imm-qca8k-mdio-v1-${{ runner.os }}
           restore-keys: imm-qca8k-
+
+      - name: Prepare REAL kernel tree
+        run: |
+          make target/linux/prepare V=s 2>&1 | tail -60
+          K=$(find build_dir -maxdepth 2 -type d -path '*linux-ipq806x_generic/linux-6.6.159' | head -1)
+          echo "KERNEL_TREE=$K"
+          [ -n "$K" ] || { echo 'real kernel tree NOT found'; find build_dir -maxdepth 2 -type d | head -40; exit 1; }
+          case "$K" in *linux-ipq806x_generic*) ;; *) echo 'WRONG tree (toolchain headers?)'; exit 1 ;; esac
+          C="$K/drivers/net/dsa/qca/qca8k-8xxx.c"
+          test -f "$C" || { echo 'qca8k source missing in real tree'; exit 1; }
+          echo "$K" > /tmp/kernel_tree_path
+          echo "=== BEFORE patch: fix points must be ABSENT (pristine sanity) ==="
+          if grep -q 'ret1 < 0 || !(val & QCA8K_MDIO_MASTER_BUSY)' "$C"; then echo 'unexpected: fix already present'; exit 1; fi
+          sha256sum "$C"
+
+      - name: Apply backport to REAL kernel tree + HARD verify
+        run: |
+          K=$(cat /tmp/kernel_tree_path)
+          cd "$K"
+          patch -p1 --forward < "$GITHUB_WORKSPACE/mdio_patch/921-qca8k-mdio-error-propagation-6.6.159.patch"
+          C=drivers/net/dsa/qca/qca8k-8xxx.c
+          echo "=== HARD VERIFY: fix points in ACTUAL kernel tree ==="
+          grep -n 'ret1 < 0 || !(val & QCA8K_MDIO_MASTER_BUSY)' "$C" || { echo 'MISS fe0811dd busy-wait'; exit 1; }
+          grep -n 'ret1 < 0 || !(val & mask)' "$C" || { echo 'MISS d11306ac mdio busy-wait'; exit 1; }
+          grep -n '\*cached_page = 0xffff;' "$C" || { echo 'MISS 2fc23f83 cache invalidate'; exit 1; }
+          grep -n 'kfree_skb(read_skb);' "$C" || { echo 'MISS fe0811dd skb free'; exit 1; }
+          grep -n 'return qca8k_mdio_read(priv, phy, regnum);' "$C" || { echo 'MISS d11306ac error propagation'; exit 1; }
+          grep -n 'qca8k: mdio error-propagation backport' "$C" || { echo 'MISS verification anchor'; exit 1; }
+          echo "goto unlock count: $(grep -c 'goto unlock;' "$C")"
+          sha256sum "$C"
 
       - name: Build full image
         run: |
@@ -77,18 +104,27 @@ jobs:
             exit "$RC"
           fi
 
-      - name: Verify patched code in compiled tree
+      - name: Verify compiled object carries the fix
         run: |
-          SRC=$(find build_dir -type f -path '*/drivers/net/dsa/qca/qca8k-8xxx.c' 2>/dev/null | head -1)
-          echo "SRC=$SRC"
-          [ -n "$SRC" ] || { echo 'compiled qca8k source not found'; find build_dir -maxdepth 2 -type d | head -30; exit 1; }
-          echo "=== confirm fixes present ==="
-          grep -n 'int data_len = 0' "$SRC" | head -2
-          grep -n 'spin_lock_init(&priv->mib_eth_data.lock)' "$SRC" | head -2
-          grep -n '(u32 *)val_buf + i' "$SRC" | head -2
+          K=$(cat /tmp/kernel_tree_path)
+          OBJ=$(find "$K" -type f -path '*drivers/net/dsa/qca/qca8k-8xxx.o' | head -1)
+          echo "OBJ=$OBJ"
+          [ -n "$OBJ" ] || { echo 'qca8k object not found'; exit 1; }
+          ls -l "$OBJ"
+          echo "=== anchor string in compiled .o (proof fix was compiled into kernel) ==="
+          strings "$OBJ" | grep -F 'qca8k: mdio error-propagation backport' || { echo 'ANCHOR MISSING IN OBJECT'; exit 1; }
           echo "=== images ==="
-          find bin/targets -maxdepth 3 -type f -printf '%p %k KB\n' | head -40
-          test -n "$(find bin/targets/ipq806x/generic -maxdepth 1 -type f 2>/dev/null)" || { echo 'no images in bin/targets/ipq806x/generic'; find bin -maxdepth 3 -type d | head -30; exit 1; }
+          find bin/targets/ipq806x/generic -maxdepth 1 -type f -printf '%f %k KB\n' | head -40
+          test -n "$(find bin/targets/ipq806x/generic -maxdepth 1 -type f 2>/dev/null)" || { echo 'no images'; exit 1; }
+          echo "=== write evidence ==="
+          {
+            echo "workflow=mdio-real-backport"
+            echo "kernel_tree=$K"
+            echo "object=$OBJ"
+            echo "patch_sha256=$(sha256sum "$GITHUB_WORKSPACE/mdio_patch/921-qca8k-mdio-error-propagation-6.6.159.patch" | cut -d' ' -f1)"
+            echo "source_sha256=$(sha256sum "$K/drivers/net/dsa/qca/qca8k-8xxx.c" | cut -d' ' -f1)"
+            strings "$OBJ" | grep -F 'qca8k: mdio error-propagation backport' | head -1
+          } > bin/targets/ipq806x/generic/qca8k_patch_evidence.txt
 
       - name: Upload images
         uses: actions/upload-artifact@v4
