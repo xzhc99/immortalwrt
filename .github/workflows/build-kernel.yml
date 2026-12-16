@@ -35,7 +35,14 @@ jobs:
       - name: Generate .config
         run: |
           make defconfig
+          # defconfig 默认选了几个包但没选全它们的依赖，package/install 会失败；
+          # 这几个是默认设置/主题类包，与内核和路由器功能无关，显式关闭。
+          for p in autocore default-settings default-settings-chn; do
+            sed -i "s/^CONFIG_PACKAGE_${p}=[ym]/\# CONFIG_PACKAGE_${p} is not set/" .config
+          done
           grep -E 'LINUX_VERSION|KERNEL_PATCHVER' include/kernel-6.6 target/linux/ipq806x/Makefile | head
+          echo "=== config sanity: problem packages (should be 'is not set') ==="
+          grep -E 'PACKAGE_(autocore|default-settings)' .config | head
 
       - name: Cache downloads / ccache
         uses: actions/cache@v4
@@ -43,7 +50,8 @@ jobs:
           path: |
             ~/.ccache
             downloads
-          key: imm-qca8k-${{ github.sha }}
+          key: imm-qca8k-v2-${{ runner.os }}
+          restore-keys: imm-qca8k-
 
       - name: Build full image
         run: |
