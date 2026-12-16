@@ -65,9 +65,9 @@ jobs:
       - name: Prepare REAL kernel tree
         run: |
           make target/linux/prepare V=s 2>&1 | tail -60
-          K=$(find build_dir -maxdepth 2 -type d -path '*linux-ipq806x_generic/linux-6.6.159' | head -1)
+          K=$(find build_dir -type d -path '*linux-ipq806x_generic/linux-6.6.159' | head -1)
           echo "KERNEL_TREE=$K"
-          [ -n "$K" ] || { echo 'real kernel tree NOT found'; find build_dir -maxdepth 2 -type d | head -40; exit 1; }
+          [ -n "$K" ] || { echo 'real kernel tree NOT found'; find build_dir -maxdepth 4 -type d | head -60; exit 1; }
           case "$K" in *linux-ipq806x_generic*) ;; *) echo 'WRONG tree (toolchain headers?)'; exit 1 ;; esac
           C="$K/drivers/net/dsa/qca/qca8k-8xxx.c"
           test -f "$C" || { echo 'qca8k source missing in real tree'; exit 1; }
